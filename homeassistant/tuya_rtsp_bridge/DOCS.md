@@ -1,13 +1,15 @@
-# Tuya RTSP Bridge (Home Assistant add-on)
+# Tuya RTSP Bridge (HaCStudio) — Home Assistant add-on
 
 Turns Smart Life / Tuya cameras into RTSP for Frigate, go2rtc, Agent DVR.
+
+Maintained by [HaCStudio](https://github.com/HaCStudio/tuya-rtsp-bridge), based on the [original Tuya RTSP Bridge](https://github.com/DanEng1982/tuya-rtsp-bridge) by DanEng1982.
 
 ## Install
 
 1. **Settings → Add-ons → Add-on store → ⋮ → Repositories**
-2. Add: `https://github.com/DanEng1982/tuya-rtsp-bridge`
+2. Add: `https://github.com/HaCStudio/tuya-rtsp-bridge`
 3. **Check for updates**
-4. Install **Tuya RTSP Bridge** → **Start**
+4. Install **Tuya RTSP Bridge (HaCStudio)** → **Start**
 5. Open `http://HOME-IP:8787` → **Create QR** → scan and confirm in Smart Life
 
 RTSP URL:
