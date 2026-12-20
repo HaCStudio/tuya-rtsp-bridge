@@ -13,7 +13,7 @@
 
 **Turn any Tuya / Smart Life / iSmartLife camera into a normal RTSP camera** — so Frigate, Agent DVR, go2rtc, Home Assistant, or VLC can use it.
 
-No firmware flash. No ONVIF (stock Tuya does not offer it). Scan a QR code once, then copy an RTSP URL.
+No firmware flash. Scan a QR code once, then copy an RTSP URL. A local ONVIF-compatible PTZ service provides manual pan and tilt for Frigate.
 
 | You are… | Start here |
 |---|---|
@@ -81,7 +81,7 @@ Signaling still uses Tuya cloud. When you watch from this PC, video typically st
 
 ## Honest limits
 
-- Stock firmware has **no ONVIF** and **no camera-native RTSP**
+- Stock firmware has **no ONVIF** and **no camera-native RTSP**; the bridge offers a local ONVIF-compatible service for manual Frigate PTZ
 - Many models output about **10 fps** in the HD bitstream — that is the camera, not this app
 - VLC 3 sometimes shows a black window on HEVC/RTSP; Agent DVR / Frigate are the intended viewers
 - Preview is optional; recording should happen in your NVR, not on the bridge
