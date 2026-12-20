@@ -29,6 +29,7 @@ RUN chmod 755 /app/bin/tuya-ipc-terminal \
 ENV TUYA_BRIDGE_ROOT=/app \
     PYTHONPATH=/app/src \
     PYTHONUNBUFFERED=1 \
+    TUYA_BRIDGE_LOG_STDERR=1 \
     XDG_DATA_HOME=/data \
     XDG_CONFIG_HOME=/config \
     PATH="/app/bin:${PATH}"

@@ -12,6 +12,7 @@ from typing import Optional
 
 from paths import bin_dir, engine_exe, engine_src, install_root
 from procutil import creationflags, kill_engine
+from bridge_log import log_line
 
 ROOT = install_root()
 TOOLS = ROOT / "tools"
@@ -32,7 +33,8 @@ class RtspManager:
 
     def _log(self, line: str) -> None:
         with self._lock:
-            self.log.append(line.rstrip())
+            entry = log_line("rtsp", line.rstrip())
+            self.log.append(entry)
             if len(self.log) > 400:
                 self.log = self.log[-400:]
 
