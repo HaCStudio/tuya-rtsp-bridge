@@ -61,8 +61,13 @@ cameras:
     onvif:
       host: 127.0.0.1
       port: 8899
+      user: frigate
+      password: frigate
       profile: "YOUR_TUYA_DEVICE_ID"
 ```
+
+The username and password are required by Frigate's ONVIF client but are not
+verified by the bridge; they do not provide access control.
 
 Frigate must support the `onvif.profile` setting. Restart Frigate after saving.
 Use the existing RTSP URL for video; this service only adds PTZ control. Manual

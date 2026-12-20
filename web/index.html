@@ -348,7 +348,7 @@
       if ((s.cameras||[]).length) {
         y = "mqtt:\n  enabled: false\n\ncameras:\n";
         s.cameras.forEach(c => {
-          y += `  ${c.frigateId}:\n    ffmpeg:\n      inputs:\n        - path: ${c.rtspHd}\n          roles: [detect, record]\n    onvif:\n      host: 127.0.0.1 # Frigate and bridge must share the host network\n      port: 8899\n      profile: ${JSON.stringify(String(c.deviceId))}\n`;
+          y += `  ${c.frigateId}:\n    ffmpeg:\n      inputs:\n        - path: ${c.rtspHd}\n          roles: [detect, record]\n    onvif:\n      host: 127.0.0.1 # Frigate and bridge must share the host network\n      port: 8899\n      user: frigate\n      password: frigate\n      profile: ${JSON.stringify(String(c.deviceId))}\n`;
         });
       }
       yamlText = y;
