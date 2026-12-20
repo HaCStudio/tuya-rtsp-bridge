@@ -12,6 +12,7 @@ services:
     ports:
       - "8787:8787"
       - "8554:8554"
+      - "8899:8899"
     environment:
       TUYA_BRIDGE_ROOT: /app
       XDG_DATA_HOME: /data

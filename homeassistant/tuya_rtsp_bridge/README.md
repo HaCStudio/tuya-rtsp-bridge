@@ -46,9 +46,10 @@ Clone the repo and symlink `homeassistant/tuya_rtsp_bridge` there, then **Check 
 ### Frigate PTZ controls
 
 The bridge exposes a local ONVIF-compatible service for manual pan and tilt on
-`127.0.0.1:8899`. It uses the same Tuya PTZ control as the web interface. Both
-Frigate and this add-on must share the host network for this address to work.
-The service is accessible only from the host, without a password.
+`0.0.0.0:8899`. It uses the same Tuya PTZ control as the web interface. Use
+the Home Assistant host's IP address from Frigate. The service has no password
+protection and can be used by anyone who can reach this port; restrict network
+access to trusted clients.
 
 Copy the Frigate YAML from the bridge UI and add each camera's
 `onvif` section into its existing Frigate camera configuration. Select the
@@ -59,7 +60,7 @@ cameras:
   my_camera:
     # Keep your existing ffmpeg configuration here.
     onvif:
-      host: 127.0.0.1
+      host: YOUR_HOME_ASSISTANT_IP
       port: 8899
       user: frigate
       password: frigate
