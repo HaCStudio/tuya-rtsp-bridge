@@ -104,7 +104,7 @@ Windows users do **not** install Python, VLC, or ffmpeg. That is all inside the 
 
 - **Windows:** `TuyaRtspBridge-Setup.exe` from [Releases](https://github.com/DanEng1982/tuya-rtsp-bridge/releases) — next, next, finish. Details: [docs/windows.md](docs/windows.md)
 - **Docker (Linux / HA host):** [docs/docker.md](docs/docker.md) — `docker compose up -d --build`
-- **Home Assistant OS add-on:** [homeassistant/tuya_rtsp_bridge/](homeassistant/tuya_rtsp_bridge/) (host network)
+- **Home Assistant OS add-on (HaCStudio):** add `https://github.com/HaCStudio/tuya-rtsp-bridge` to the add-on store, then install **Tuya RTSP Bridge (HaCStudio)**. [Installation guide](homeassistant/tuya_rtsp_bridge/README.md) (host network)
 - **Arch Linux:** [docs/arch-linux.md](docs/arch-linux.md) — `./launch.sh` or `packaging/arch/PKGBUILD`
 - **From source:** see [Install from source](#install-from-source)
 

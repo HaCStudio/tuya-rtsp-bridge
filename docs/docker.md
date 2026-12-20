@@ -26,9 +26,9 @@ rtsp://<this-host>:8554/<CameraName>/hd
 
 Supervisor add-on: [`homeassistant/tuya_rtsp_bridge/`](../homeassistant/tuya_rtsp_bridge/).
 
-1. Clone this repo on the HA host, **or** add `https://github.com/DanEng1982/tuya-rtsp-bridge` (subdirectory `homeassistant`) as a custom add-on repository via `repository.json`
+1. Add `https://github.com/HaCStudio/tuya-rtsp-bridge` as a custom add-on repository (or clone this fork for a local installation)
 2. **Settings → Add-ons → Add-on store → ⋮ → Repositories** if needed
-3. Install **Tuya RTSP Bridge** → Start
+3. Install **Tuya RTSP Bridge (HaCStudio)** → Start
 4. Open `http://<ha-host>:8787` for QR login
 
 Details: [homeassistant/tuya_rtsp_bridge/README.md](../homeassistant/tuya_rtsp_bridge/README.md).
