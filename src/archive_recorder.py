@@ -5,7 +5,7 @@ import json
 import os
 import subprocess
 import time
-import urllib.request
+from web_security import local_api_request
 from paths import ffmpeg_exe, user_data
 
 ARCH = user_data() / "archive"
@@ -21,7 +21,8 @@ def log(msg: str) -> None:
 
 def cameras() -> list[str]:
     try:
-        st = json.loads(urllib.request.urlopen("http://127.0.0.1:8787/api/state", timeout=5).read())
+        with local_api_request("/api/state") as response:
+            st = json.load(response)
     except Exception:
         return []
     names = []
