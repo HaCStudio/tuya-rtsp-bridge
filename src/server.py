@@ -25,6 +25,7 @@ import services
 
 from paths import tuya_data, user_data, web_dir
 from i18n import t, load_lang
+from web_security import IngressGuard, ingress_enabled
 
 ROOT = user_data()
 WEB = web_dir()
@@ -73,8 +74,8 @@ def public_state() -> dict:
                 **cam,
                 "rtspHd": f"rtsp://{ip}:{rtsp.port}{path}/hd",
                 "rtspSd": f"rtsp://{ip}:{rtsp.port}{path}/sd",
-                "hlsHd": f"http://{ip}:{PORT}/live/{fid}/index.m3u8",
-                "hlsSd": f"http://{ip}:{PORT}/live/{fid}/sd/index.m3u8",
+                "hlsHd": (f"live/{fid}/index.m3u8" if ingress_enabled() else f"http://{ip}:{PORT}/live/{fid}/index.m3u8"),
+                "hlsSd": (f"live/{fid}/sd/index.m3u8" if ingress_enabled() else f"http://{ip}:{PORT}/live/{fid}/sd/index.m3u8"),
                 "frigateId": fid,
             }
         )
@@ -266,7 +267,7 @@ def frigate_yaml(state: dict) -> str:
     return "\n".join(lines)
 
 
-class Handler(SimpleHTTPRequestHandler):
+class Handler(IngressGuard, SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB), **kwargs)
 
