@@ -11,6 +11,8 @@ from typing import Any, Optional
 
 import requests
 
+from bridge_log import log_line
+
 REGIONS = {
     "eu": {
         "key": "eu-central",
@@ -165,9 +167,24 @@ class TuyaClient:
         self.cameras: list[dict] = []
         self.discovery: dict[str, Any] = {}
         self.last_error: Optional[str] = None
-        self.last_poll: Optional[str] = None
+        self._last_poll: Optional[str] = None
+        self._last_poll_message: Optional[str] = None
         self.poll_count = 0
         self.generation = 0
+
+    @property
+    def last_poll(self) -> Optional[str]:
+        return self._last_poll
+
+    @last_poll.setter
+    def last_poll(self, value: Optional[str]) -> None:
+        message = safe_poll_text(value)
+        if not message:
+            self._last_poll = None
+            self._last_poll_message = None
+        elif message != self._last_poll_message:
+            self._last_poll = log_line("login", message)
+            self._last_poll_message = message
 
     def set_region(self, region_id: str) -> None:
         if region_id not in REGIONS:

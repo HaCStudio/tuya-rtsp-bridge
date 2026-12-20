@@ -9,6 +9,7 @@ export TUYA_BRIDGE_INTERNAL_TOKEN="$(python3 -c 'import secrets; print(secrets.t
 export TUYA_BRIDGE_ROOT="${TUYA_BRIDGE_ROOT:-/app}"
 export PYTHONPATH="${TUYA_BRIDGE_ROOT}/src${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONUNBUFFERED=1
+export TUYA_BRIDGE_LOG_STDERR=1
 export XDG_DATA_HOME="${XDG_DATA_HOME:-/data}"
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-/config}"
 export PATH="/app/bin:${PATH}"

@@ -26,6 +26,7 @@ import services
 from paths import tuya_data, user_data, web_dir
 from i18n import t, load_lang
 from web_security import IngressGuard, ingress_enabled
+from bridge_log import log_line
 
 ROOT = user_data()
 WEB = web_dir()
@@ -276,7 +277,7 @@ class Handler(IngressGuard, SimpleHTTPRequestHandler):
         if "/api/state" in msg:
             return
         try:
-            sys.stderr.write("[ui] " + msg + "\n")
+            log_line("ui", msg)
         except Exception:
             pass
 
@@ -466,6 +467,8 @@ class Handler(IngressGuard, SimpleHTTPRequestHandler):
 
 
 def _attach_file_log() -> None:
+    if os.environ.get("TUYA_BRIDGE_LOG_STDERR") == "1":
+        return
     log = ROOT / "server_utf8.log"
     try:
         fh = open(log, "a", encoding="utf-8", buffering=1)
@@ -502,7 +505,7 @@ def main() -> None:
             set_phase("logged_in", f"Sitzung geladen. Kamerasuche: {exc}")
 
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"Tuya-Brücke: http://127.0.0.1:{PORT}  (PTZ=LAN-DP 119)")
+    log_line("server", f"Tuya-Brücke: http://127.0.0.1:{PORT}  (PTZ=LAN-DP 119)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
