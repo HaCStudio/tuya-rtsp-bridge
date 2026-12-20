@@ -61,3 +61,32 @@ func TestOldStreamCannotRemoveReplacement(t *testing.T) {
 		t.Fatal("old stream removed replacement")
 	}
 }
+
+func TestFailedConnectionRetiresStreamAndAllowsRetry(t *testing.T) {
+	server := NewRTSPServer(8554, nil)
+	camera := &storage.CameraInfo{DeviceName: "garden", DeviceID: "garden"}
+	stream, err := server.getOrCreateStream(camera, "hd", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, peer := net.Pipe()
+	defer peer.Close()
+	stream.clients["one"] = &RTSPClient{conn: client, session: "one"}
+	stream.retireStream()
+	if _, err := peer.Write([]byte{1}); err == nil {
+		t.Fatal("failed stream kept client connected")
+	}
+	replacement, err := server.getOrCreateStream(camera, "hd", nil)
+	if err != nil || replacement == stream {
+		t.Fatal("failed stream was reused", err)
+	}
+}
+
+func TestConnectionAttemptTimesOut(t *testing.T) {
+	bridge := NewWebRTCBridge(&storage.CameraInfo{}, "hd", nil, nil)
+	if err := bridge.waitForConnection(10 * time.Millisecond); err == nil {
+		t.Fatal("connection attempt did not time out")
+	}
+	bridge.Stop()
+	bridge.Stop()
+}

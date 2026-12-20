@@ -43,6 +43,7 @@ type WebRTCBridge struct {
 
 	// State
 	connected bool
+	stopped   bool
 	waiter    utils.Waiter
 	mutex     sync.RWMutex
 
@@ -82,13 +83,20 @@ func NewWebRTCBridge(camera *storage.CameraInfo, streamResolution string, user *
 	return wb
 }
 
-func (wb *WebRTCBridge) Start() error {
+const connectionTimeout = 30 * time.Second
+
+func (wb *WebRTCBridge) Start() (startErr error) {
 	wb.mutex.Lock()
 	defer wb.mutex.Unlock()
 
-	if wb.connected {
-		return errors.New("bridge already connected")
+	if wb.connected || wb.stopped {
+		return errors.New("bridge already connected or stopped")
 	}
+	defer func() {
+		if startErr != nil {
+			wb.stopLocked()
+		}
+	}()
 
 	core.Logger.Info().Msgf("Starting WebRTC bridge for camera: %s", wb.camera.DeviceName)
 
@@ -156,7 +164,7 @@ func (wb *WebRTCBridge) Start() error {
 		return fmt.Errorf("failed to create offer: %v", err)
 	}
 
-	if err = wb.waiter.Wait(); err != nil {
+	if err = wb.waitForConnection(connectionTimeout); err != nil {
 		return fmt.Errorf("failed to establish connection: %v", err)
 	}
 
@@ -166,14 +174,27 @@ func (wb *WebRTCBridge) Start() error {
 	return nil
 }
 
+func (wb *WebRTCBridge) waitForConnection(timeout time.Duration) error {
+	timer := time.AfterFunc(timeout, func() {
+		wb.waiter.Done(errors.New("timed out waiting for camera connection"))
+	})
+	defer timer.Stop()
+	return wb.waiter.Wait()
+}
+
 func (wb *WebRTCBridge) Stop() {
 	wb.mutex.Lock()
 	defer wb.mutex.Unlock()
 
-	if !wb.connected {
+	wb.stopLocked()
+}
+
+// stopLocked also releases resources allocated by an unsuccessful Start.
+func (wb *WebRTCBridge) stopLocked() {
+	if wb.stopped {
 		return
 	}
-
+	wb.stopped = true
 	wb.connected = false
 
 	core.Logger.Info().Msgf("Stopping WebRTC bridge for camera: %s", wb.camera.DeviceName)
@@ -419,7 +440,6 @@ func (wb *WebRTCBridge) setupMQTTCameraClient(webRTCConfig *tuya.WebRTCConfig) {
 
 	wb.cameraClient.HandleDisconnect = func() {
 		wb.handleError(errors.New("camera client disconnected"))
-		wb.connected = false
 	}
 }
 
@@ -601,8 +621,8 @@ func (wb *WebRTCBridge) sendMessageToDataChannel(message []byte) error {
 }
 
 func (wb *WebRTCBridge) handleError(err error) {
+	wb.waiter.Done(err)
 	if wb.OnError != nil {
-		wb.waiter.Done(err)
 		wb.OnError(err)
 	}
 }
