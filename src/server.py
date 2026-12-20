@@ -274,7 +274,7 @@ class Handler(IngressGuard, SimpleHTTPRequestHandler):
 
     def log_message(self, fmt: str, *args) -> None:
         msg = fmt % args
-        if "/api/state" in msg:
+        if msg == "code 403, message Forbidden" or "/api/state" in msg:
             return
         try:
             log_line("ui", msg)
