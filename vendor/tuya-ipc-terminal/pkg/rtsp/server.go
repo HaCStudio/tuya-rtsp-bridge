@@ -342,18 +342,7 @@ func (s *RTSPServer) getOrCreateStream(camera *storage.CameraInfo, streamResolut
 	stream.connecting = true
 
 	stream.webrtcBridge.OnError = func(err error) {
-		if stream.active || stream.connecting {
-			core.Logger.Error().Err(err).Msgf("WebRTC error for camera %s", camera.DeviceName)
-
-			// Only stop if no clients are connected
-			stream.mutex.Lock()
-			clientCount := len(stream.clients)
-			stream.mutex.Unlock()
-
-			if clientCount == 0 {
-				stream.stopStreamInternal()
-			}
-		}
+		core.Logger.Error().Err(err).Msgf("WebRTC error for camera %s", camera.DeviceName)
 	}
 
 	s.streams[streamId] = stream
@@ -543,9 +532,7 @@ func (cs *CameraStream) startStream() {
 
 	if err := bridge.Start(); err != nil {
 		core.Logger.Error().Err(err).Msg("Failed to start WebRTC bridge")
-		cs.mutex.Lock()
-		cs.stopStreamInternal()
-		cs.mutex.Unlock()
+		cs.retireStream()
 		return
 	}
 
@@ -584,10 +571,23 @@ func (cs *CameraStream) recoverStalledVideo(now time.Time) bool {
 		cs.mutex.Unlock()
 		return false
 	}
-	// Keep the stream in the server map until cleanup finishes. Clients
-	// connecting during cleanup are rejected so they can retry afterward.
+	cs.mutex.Unlock()
+	core.Logger.Warn().Msgf("No video packets for %v from camera %s (%s); reconnecting", videoStallTimeout, cs.camera.DeviceName, cs.resolution)
+	cs.retireStream()
+	return true
+}
+
+// Retire a failed stream and disconnect its clients so their next attempt
+// creates a fresh upstream session. Keep it in the map until cleanup finishes.
+func (cs *CameraStream) retireStream() {
+	cs.mutex.Lock()
+	if cs.retired {
+		cs.mutex.Unlock()
+		return
+	}
 	cs.retired = true
 	cs.active = false
+	cs.connecting = false
 	if cs.shutdownTimer != nil {
 		cs.shutdownTimer.Stop()
 		cs.shutdownTimer = nil
@@ -599,7 +599,6 @@ func (cs *CameraStream) recoverStalledVideo(now time.Time) bool {
 	bridge := cs.webrtcBridge
 	cs.mutex.Unlock()
 
-	core.Logger.Warn().Msgf("No video packets for %v from camera %s (%s); reconnecting", videoStallTimeout, cs.camera.DeviceName, cs.resolution)
 	for _, client := range clients {
 		client.conn.Close()
 	}
@@ -607,7 +606,6 @@ func (cs *CameraStream) recoverStalledVideo(now time.Time) bool {
 	if cs.server != nil {
 		cs.server.removeStream(cs.streamId, cs)
 	}
-	return true
 }
 
 func (cs *CameraStream) stopStream() {
