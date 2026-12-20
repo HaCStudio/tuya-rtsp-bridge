@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Turn cheap Tuya / Smart Life / iSmartLife cameras into local RTSP for Frigate and Agent DVR. No ONVIF, no firmware flash.">
+  <meta name="description" content="Turn cheap Tuya / Smart Life / iSmartLife cameras into local RTSP for Frigate and Agent DVR. RTSP and local PTZ control without a firmware flash.">
   <title>Tuya RTSP Bridge</title>
   <link rel="icon" href="./logo.svg" type="image/svg+xml">
   <link rel="icon" href="./favicon.ico">
@@ -348,7 +348,7 @@
       if ((s.cameras||[]).length) {
         y = "mqtt:\n  enabled: false\n\ncameras:\n";
         s.cameras.forEach(c => {
-          y += `  ${c.frigateId}:\n    ffmpeg:\n      inputs:\n        - path: ${c.rtspHd}\n          roles: [detect, record]\n`;
+          y += `  ${c.frigateId}:\n    ffmpeg:\n      inputs:\n        - path: ${c.rtspHd}\n          roles: [detect, record]\n    onvif:\n      host: 127.0.0.1 # Frigate and bridge must share the host network\n      port: 8899\n      profile: ${JSON.stringify(String(c.deviceId))}\n`;
         });
       }
       yamlText = y;

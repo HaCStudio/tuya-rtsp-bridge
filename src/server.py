@@ -22,6 +22,7 @@ from hd_proxy import MultiHdProxy
 from tuya_client import REGIONS, TuyaClient, safe_poll_text, slug
 from local_ptz import LocalPtz
 import services
+import onvif_bridge
 
 from paths import tuya_data, user_data, web_dir
 from i18n import t, load_lang
@@ -263,6 +264,10 @@ def frigate_yaml(state: dict) -> str:
             f"        - path: {cam['rtspHd']}",
             "          roles: [detect, record]",
             f"        # SD: {cam['rtspSd']}",
+            "    onvif:",
+            "      host: 127.0.0.1 # Frigate and bridge on the same host network",
+            "      port: 8899",
+            f"      profile: {json.dumps(str(cam.get('deviceId') or ''))}",
             "",
         ]
     return "\n".join(lines)
@@ -504,6 +509,13 @@ def main() -> None:
         except Exception as exc:
             set_phase("logged_in", f"Sitzung geladen. Kamerasuche: {exc}")
 
+    try:
+        onvif_server = onvif_bridge.start(lambda: client.cameras, local_ptz)
+        log_line("onvif", "PTZ service listening on 127.0.0.1:8899")
+    except OSError as exc:
+        onvif_server = None
+        log_line("onvif", f"Could not start PTZ service: {exc}")
+
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     log_line("server", f"Tuya-Brücke: http://127.0.0.1:{PORT}  (PTZ=LAN-DP 119)")
     try:
@@ -513,6 +525,9 @@ def main() -> None:
         sd_proxy.stop()
         rtsp.stop()
         httpd.server_close()
+        if onvif_server:
+            onvif_server.shutdown()
+            onvif_server.server_close()
 
 
 if __name__ == "__main__":

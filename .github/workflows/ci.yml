@@ -19,5 +19,7 @@ jobs:
         run: python tests/test_i18n.py
       - name: path helpers
         run: python tests/test_paths.py
+      - name: ONVIF PTZ
+        run: python -m unittest discover -s tests -p test_onvif_bridge.py -v
       - name: Web security
         run: python tests/test_web_security.py
