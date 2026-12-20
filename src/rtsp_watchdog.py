@@ -6,7 +6,7 @@ import os
 import socket
 import subprocess
 import time
-import urllib.request
+from web_security import local_api_request
 from pathlib import Path
 
 from paths import engine_exe, ffmpeg_exe, user_data
@@ -48,7 +48,8 @@ def port_up() -> bool:
 
 def cameras() -> list[str]:
     try:
-        st = json.loads(urllib.request.urlopen("http://127.0.0.1:8787/api/state", timeout=5).read())
+        with local_api_request("/api/state") as response:
+            st = json.load(response)
     except Exception:
         return []
     out = []
@@ -100,13 +101,8 @@ def restart_engine() -> None:
     kill_engine()
     time.sleep(2)
     try:
-        req = urllib.request.Request(
-            "http://127.0.0.1:8787/api/rtsp/start",
-            data=b"{}",
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        urllib.request.urlopen(req, timeout=20).read()
+        with local_api_request("/api/rtsp/start", data=b"{}", timeout=20) as response:
+            response.read()
         return
     except Exception as exc:
         log(f"api start fail {exc}")
