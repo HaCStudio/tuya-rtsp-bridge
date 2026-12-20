@@ -29,7 +29,7 @@ Supervisor add-on: [`homeassistant/tuya_rtsp_bridge/`](../homeassistant/tuya_rts
 1. Add `https://github.com/HaCStudio/tuya-rtsp-bridge` as a custom add-on repository (or clone this fork for a local installation)
 2. **Settings → Add-ons → Add-on store → ⋮ → Repositories** if needed
 3. Install **Tuya RTSP Bridge (HaCStudio)** → Start
-4. Open `http://<ha-host>:8787` for QR login
+4. Click **Open Web UI** in Home Assistant for QR login (authenticated Ingress; direct management port access is blocked). RTSP stays on port 8554.
 
 Details: [homeassistant/tuya_rtsp_bridge/README.md](../homeassistant/tuya_rtsp_bridge/README.md).
 
