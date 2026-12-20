@@ -57,7 +57,9 @@ type CameraStream struct {
 	clients      map[string]*RTSPClient
 	mutex        sync.RWMutex
 	connecting   bool
+	startStarted bool
 	active       bool
+	retired      bool
 	lastActivity time.Time
 
 	// Delayed shutdown
@@ -280,7 +282,10 @@ func (s *RTSPServer) handleConnection(conn net.Conn) {
 
 	// Add client to server and stream
 	s.addClient(client)
-	stream.AddClient(client)
+	if !stream.AddClient(client) {
+		s.removeClient(client.session)
+		return
+	}
 
 	// Handle initial request
 	s.handleRTSPMethod(client, request)
@@ -322,11 +327,14 @@ func (s *RTSPServer) getOrCreateStream(camera *storage.CameraInfo, streamResolut
 	// Check if stream already exists
 	streamId := fmt.Sprintf("%s-%s", camera.DeviceID, streamResolution)
 	if stream, exists := s.streams[streamId]; exists {
-		if stream.active || stream.connecting {
+		stream.mutex.Lock()
+		if stream.active || stream.connecting || stream.retired {
 			core.Logger.Trace().Msgf("Reusing existing stream for camera: %s", camera.DeviceName)
 			stream.lastActivity = time.Now()
+			stream.mutex.Unlock()
 			return stream, nil
 		}
+		stream.mutex.Unlock()
 	}
 
 	// Create new stream
@@ -354,11 +362,11 @@ func (s *RTSPServer) getOrCreateStream(camera *storage.CameraInfo, streamResolut
 	return stream, nil
 }
 
-func (s *RTSPServer) removeStream(streamId string) {
+func (s *RTSPServer) removeStream(streamId string, expected *CameraStream) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
-	if _, exists := s.streams[streamId]; exists {
+	if current, exists := s.streams[streamId]; exists && current == expected {
 		delete(s.streams, streamId)
 		core.Logger.Trace().Msgf("Removed stream %s from server map", streamId)
 	}
@@ -461,9 +469,12 @@ func NewCameraStream(camera *storage.CameraInfo, resolution string, user *storag
 	return stream
 }
 
-func (cs *CameraStream) AddClient(client *RTSPClient) {
+func (cs *CameraStream) AddClient(client *RTSPClient) bool {
 	cs.mutex.Lock()
 	defer cs.mutex.Unlock()
+	if cs.retired {
+		return false
+	}
 
 	// Cancel any pending shutdown
 	if cs.shutdownTimer != nil {
@@ -476,9 +487,11 @@ func (cs *CameraStream) AddClient(client *RTSPClient) {
 	cs.lastActivity = time.Now()
 
 	// Start stream if not active
-	if !cs.active {
+	if !cs.active && !cs.startStarted {
+		cs.startStarted = true
 		go cs.startStream()
 	}
+	return true
 }
 
 func (cs *CameraStream) RemoveClient(sessionID string) {
@@ -539,7 +552,62 @@ func (cs *CameraStream) startStream() {
 	cs.mutex.Lock()
 	cs.connecting = false
 	cs.active = true
+	cs.webrtcBridge.rtpForwarder.lastVideoPacket.Store(time.Now().UnixNano())
 	cs.mutex.Unlock()
+	go cs.monitorVideo()
+}
+
+// Repeated RTSP reconnects must not keep a dead upstream session alive forever.
+// Only monitor streams with clients; idle cameras are handled by delayed shutdown.
+const videoStallTimeout = 30 * time.Second
+const videoStallCheckInterval = 5 * time.Second
+
+func (cs *CameraStream) monitorVideo() {
+	ticker := time.NewTicker(videoStallCheckInterval)
+	defer ticker.Stop()
+	for now := range ticker.C {
+		if cs.recoverStalledVideo(now) {
+			return
+		}
+	}
+}
+
+// Returns true when the monitor should exit.
+func (cs *CameraStream) recoverStalledVideo(now time.Time) bool {
+	cs.mutex.Lock()
+	if !cs.active || cs.retired {
+		cs.mutex.Unlock()
+		return true
+	}
+	last := time.Unix(0, cs.webrtcBridge.rtpForwarder.lastVideoPacket.Load())
+	if len(cs.clients) == 0 || now.Sub(last) < videoStallTimeout {
+		cs.mutex.Unlock()
+		return false
+	}
+	// Keep the stream in the server map until cleanup finishes. Clients
+	// connecting during cleanup are rejected so they can retry afterward.
+	cs.retired = true
+	cs.active = false
+	if cs.shutdownTimer != nil {
+		cs.shutdownTimer.Stop()
+		cs.shutdownTimer = nil
+	}
+	clients := make([]*RTSPClient, 0, len(cs.clients))
+	for _, client := range cs.clients {
+		clients = append(clients, client)
+	}
+	bridge := cs.webrtcBridge
+	cs.mutex.Unlock()
+
+	core.Logger.Warn().Msgf("No video packets for %v from camera %s (%s); reconnecting", videoStallTimeout, cs.camera.DeviceName, cs.resolution)
+	for _, client := range clients {
+		client.conn.Close()
+	}
+	bridge.Stop()
+	if cs.server != nil {
+		cs.server.removeStream(cs.streamId, cs)
+	}
+	return true
 }
 
 func (cs *CameraStream) stopStream() {
@@ -577,7 +645,7 @@ func (cs *CameraStream) stopStreamInternal() {
 	// Remove from server map in a separate goroutine to avoid potential deadlock
 	go func() {
 		if cs.server != nil {
-			cs.server.removeStream(cs.streamId)
+			cs.server.removeStream(cs.streamId, cs)
 		}
 	}()
 }

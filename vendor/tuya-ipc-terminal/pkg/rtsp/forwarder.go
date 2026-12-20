@@ -6,6 +6,7 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"tuya-ipc-terminal/pkg/core"
@@ -23,6 +24,7 @@ const (
 )
 
 type RTPForwarder struct {
+	lastVideoPacket atomic.Int64
 	clients map[string]*RTPClient
 	mutex   sync.RWMutex
 
@@ -274,6 +276,7 @@ func (rf *RTPForwarder) removeClient(sessionID string) {
 }
 
 func (rf *RTPForwarder) ForwardVideoPacket(packet *rtp.Packet, hevc bool) {
+	rf.lastVideoPacket.Store(time.Now().UnixNano())
 	rf.mutex.Lock()
 	defer rf.mutex.Unlock()
 
