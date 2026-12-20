@@ -10,11 +10,17 @@ Maintained by [HaCStudio](https://github.com/HaCStudio/tuya-rtsp-bridge), based 
 2. Add `https://github.com/HaCStudio/tuya-rtsp-bridge`
 3. **⋮ → Check for updates**
 4. Install **Tuya RTSP Bridge (HaCStudio)** → **Start**
-5. Open `http://<ha-host>:8787` → **Create QR** → scan & confirm in Smart Life
+5. Click **Open Web UI** in Home Assistant → **Create QR** → scan & confirm in Smart Life
 6. Frigate / go2rtc:
    ```
    rtsp://<ha-host>:8554/<CameraName>/hd
    ```
+
+## Security
+
+- The web UI and management API are available through authenticated Home Assistant Ingress only. Direct requests to port 8787 are rejected; use **Open Web UI** or the sidebar.
+- The RTSP endpoint on port 8554 is unchanged and does not require authentication. Use a trusted LAN or firewall rules; never forward this port to the internet.
+- Home Assistant's default AppArmor protection remains enabled. Host networking is retained for camera connectivity.
 
 ## Requirements
 
