@@ -32,6 +32,11 @@ class OnvifBridgeTest(unittest.TestCase):
         self.assertIn('token="two"', result)
         self.assertIn('Front &amp; Side', result)
 
+    def test_video_sources_include_camera_tokens(self):
+        result = self.request('<trt:GetVideoSources/>')
+        self.assertIn('<trt:VideoSources token="one">', result)
+        self.assertIn('<trt:VideoSources token="two">', result)
+
     def test_listens_on_all_interfaces_and_advertises_requested_address(self):
         self.assertEqual(self.server.server_address[0], '0.0.0.0')
         result = self.request('<tds:GetCapabilities/>', '192.168.31.168:8899')

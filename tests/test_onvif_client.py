@@ -21,6 +21,8 @@ class OnvifClientTest(unittest.TestCase):
                 media = await camera.create_media_service()
                 profiles = await media.GetProfiles()
                 self.assertEqual(profiles[0].token, 'garden')
+                sources = await media.GetVideoSources()
+                self.assertEqual(sources[0].token, 'garden')
             finally:
                 await camera.close()
 
