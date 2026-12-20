@@ -267,6 +267,8 @@ def frigate_yaml(state: dict) -> str:
             "    onvif:",
             "      host: 127.0.0.1 # Frigate and bridge on the same host network",
             "      port: 8899",
+            "      user: frigate",
+            "      password: frigate",
             f"      profile: {json.dumps(str(cam.get('deviceId') or ''))}",
             "",
         ]
