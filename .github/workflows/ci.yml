@@ -19,3 +19,5 @@ jobs:
         run: python tests/test_i18n.py
       - name: path helpers
         run: python tests/test_paths.py
+      - name: Web security
+        run: python tests/test_web_security.py
