@@ -265,7 +265,7 @@ def frigate_yaml(state: dict) -> str:
             "          roles: [detect, record]",
             f"        # SD: {cam['rtspSd']}",
             "    onvif:",
-            "      host: 127.0.0.1 # Frigate and bridge on the same host network",
+            f"      host: {urlparse(cam['rtspHd']).hostname}",
             "      port: 8899",
             "      user: frigate",
             "      password: frigate",
@@ -513,7 +513,7 @@ def main() -> None:
 
     try:
         onvif_server = onvif_bridge.start(lambda: client.cameras, local_ptz)
-        log_line("onvif", "PTZ service listening on 127.0.0.1:8899")
+        log_line("onvif", "PTZ service listening on 0.0.0.0:8899")
     except OSError as exc:
         onvif_server = None
         log_line("onvif", f"Could not start PTZ service: {exc}")

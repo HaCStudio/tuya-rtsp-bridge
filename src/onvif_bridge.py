@@ -34,7 +34,7 @@ def _profile(cam):
       <tt:PTZConfiguration token="ptz"><tt:Name>PanTilt</tt:Name><tt:UseCount>1</tt:UseCount><tt:NodeToken>node</tt:NodeToken><tt:DefaultContinuousPanTiltVelocitySpace>{SPACE}</tt:DefaultContinuousPanTiltVelocitySpace><tt:DefaultPTZTimeout>PT2S</tt:DefaultPTZTimeout></tt:PTZConfiguration></trt:Profiles>'''
 
 
-def create_server(cameras, ptz, host='127.0.0.1', port=8899):
+def create_server(cameras, ptz, host='0.0.0.0', port=8899):
     movement_lock = threading.Lock()
     timers = {}
 
@@ -93,7 +93,8 @@ def create_server(cameras, ptz, host='127.0.0.1', port=8899):
             self.wfile.write(data)
 
         def dispatch(self, name, operation, prefix):
-            addr = f'http://127.0.0.1:{self.server.server_port}/onvif'
+            authority = self.headers.get('Host') or f'{self.connection.getsockname()[0]}:{self.server.server_port}'
+            addr = f'http://{_e(authority)}/onvif'
             if name == 'GetCapabilities' and prefix == 'tds':
                 return f'<tds:Capabilities><tt:Media><tt:XAddr>{addr}/media_service</tt:XAddr></tt:Media><tt:PTZ><tt:XAddr>{addr}/ptz_service</tt:XAddr></tt:PTZ></tds:Capabilities>'
             if name == 'GetServices' and prefix == 'tds':

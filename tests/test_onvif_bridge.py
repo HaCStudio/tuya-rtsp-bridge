@@ -18,9 +18,12 @@ class OnvifBridgeTest(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
 
-    def request(self, body):
-        envelope = f'<s:Envelope xmlns:s="{onvif_bridge.SOAP}" xmlns:tptz="{onvif_bridge.PTZ}" xmlns:trt="{onvif_bridge.MEDIA}" xmlns:tt="{onvif_bridge.SCHEMA}"><s:Body>{body}</s:Body></s:Envelope>'
-        req = Request(f'http://127.0.0.1:{self.server.server_port}/onvif/ptz_service', envelope.encode(), {'Content-Type': 'application/soap+xml'})
+    def request(self, body, host=None):
+        envelope = f'<s:Envelope xmlns:s="{onvif_bridge.SOAP}" xmlns:tds="{onvif_bridge.DEVICE}" xmlns:tptz="{onvif_bridge.PTZ}" xmlns:trt="{onvif_bridge.MEDIA}" xmlns:tt="{onvif_bridge.SCHEMA}"><s:Body>{body}</s:Body></s:Envelope>'
+        headers = {'Content-Type': 'application/soap+xml'}
+        if host:
+            headers['Host'] = host
+        req = Request(f'http://127.0.0.1:{self.server.server_port}/onvif/ptz_service', envelope.encode(), headers)
         return urlopen(req, timeout=3).read().decode()
 
     def test_profiles_include_camera_ids_and_escape_names(self):
@@ -28,6 +31,12 @@ class OnvifBridgeTest(unittest.TestCase):
         self.assertIn('token="one"', result)
         self.assertIn('token="two"', result)
         self.assertIn('Front &amp; Side', result)
+
+    def test_listens_on_all_interfaces_and_advertises_requested_address(self):
+        self.assertEqual(self.server.server_address[0], '0.0.0.0')
+        result = self.request('<tds:GetCapabilities/>', '192.168.31.168:8899')
+        self.assertIn('http://192.168.31.168:8899/onvif/media_service', result)
+        self.assertIn('http://192.168.31.168:8899/onvif/ptz_service', result)
 
     def test_move_routes_to_profile_and_stops(self):
         self.request('<tptz:ContinuousMove><tptz:ProfileToken>two</tptz:ProfileToken><tptz:Velocity><tt:PanTilt x="1" y="0"/></tptz:Velocity></tptz:ContinuousMove>')
