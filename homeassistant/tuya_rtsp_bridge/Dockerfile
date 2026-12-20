@@ -6,7 +6,7 @@ ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-debian:bookworm
 ARG REPO_URL=https://github.com/HaCStudio/tuya-rtsp-bridge.git
 ARG REPO_REF=main
 # Bump APP_VERSION on every release so Docker does not reuse a stale git clone.
-ARG APP_VERSION=1.2.10
+ARG APP_VERSION=1.2.11
 
 FROM golang:1.23-bookworm AS engine
 ARG REPO_URL
@@ -31,11 +31,14 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+# Never build an unauthenticated host-network web server from an older ref.
 RUN echo "app ${APP_VERSION} ${REPO_REF}" \
     && git clone --depth 1 --branch "${REPO_REF}" "${REPO_URL}" /tmp/repo \
     && cp /tmp/repo/requirements-docker.txt /app/requirements-docker.txt \
     && cp -a /tmp/repo/src /app/src \
     && cp -a /tmp/repo/web /app/web \
+    && test -f /app/src/web_security.py \
+    && grep -q 'class Handler(IngressGuard,' /app/src/server.py \
     && rm -rf /tmp/repo
 
 RUN pip3 install --break-system-packages --no-cache-dir -r /app/requirements-docker.txt \

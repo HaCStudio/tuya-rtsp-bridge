@@ -1,5 +1,5 @@
 name: "Tuya RTSP Bridge (HaCStudio)"
-version: "1.2.10"
+version: "1.2.11"
 slug: tuya_rtsp_bridge
 description: "Turn Tuya / Smart Life cameras into plain RTSP for Frigate, go2rtc, Agent DVR."
 url: "https://github.com/HaCStudio/tuya-rtsp-bridge"
@@ -11,11 +11,12 @@ init: false
 startup: application
 boot: auto
 host_network: true
+# Host networking is required for LAN camera WebRTC and PTZ.
+ingress: true
+ingress_port: 8787
 ports:
-  8787/tcp: 8787
   8554/tcp: 8554
 ports_description:
-  8787/tcp: Web UI / API (Create QR, camera list)
   8554/tcp: RTSP for NVR clients
 map:
   - addon_config:rw

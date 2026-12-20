@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Turn cheap Tuya / Smart Life / iSmartLife cameras into local RTSP for Frigate and Agent DVR. No ONVIF, no firmware flash.">
   <title>Tuya RTSP Bridge</title>
-  <link rel="icon" href="/logo.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.ico">
-  <link rel="apple-touch-icon" href="/logo.png">
+  <link rel="icon" href="./logo.svg" type="image/svg+xml">
+  <link rel="icon" href="./favicon.ico">
+  <link rel="apple-touch-icon" href="./logo.png">
   <style>
     :root {
       --bg: #0c100c;
@@ -153,7 +153,7 @@
   <div class="wrap">
     <header class="top">
       <div class="brand">
-        <img src="/logo.svg" width="32" height="32" alt="">
+        <img src="./logo.svg" width="32" height="32" alt="">
         <h1><span>Tuya</span> RTSP Bridge</h1>
       </div>
       <div class="chips">
@@ -270,7 +270,7 @@
       const box = $("qrBox");
       if (s.hasQr) {
         if (s.qrId !== lastQrId) {
-          box.innerHTML = `<img alt="Login-QR" src="/api/qr.png?id=${encodeURIComponent(s.qrId)}">`;
+          box.innerHTML = `<img alt="Login-QR" src="./api/qr.png?id=${encodeURIComponent(s.qrId)}">`;
           lastQrId = s.qrId;
         }
       } else if (s.phase !== "waiting") {
@@ -330,7 +330,7 @@
         $("camTable").querySelectorAll(".ptz-btn").forEach(b => {
           const send = async (dir) => {
             try {
-              await api("/api/ptz/move", { deviceId: b.dataset.ptz, direction: dir });
+              await api("./api/ptz/move", { deviceId: b.dataset.ptz, direction: dir });
             } catch (e) { console.error(e); }
           };
           if (b.dataset.dir === "stop") { b.onclick = () => send("stop"); return; }
@@ -360,7 +360,7 @@
     async function setFlags(partial) {
       applying = true;
       try {
-        render(await api("/api/flags", {
+        render(await api("./api/flags", {
           rtsp: $("fRtsp").checked,
           watchdog: $("fWd").checked,
           hls: $("fHls").checked,
@@ -379,20 +379,20 @@
     });
     $("btnQr").onclick = async () => {
       lastQrId = "";
-      render(await api("/api/qr/start", { region: $("region").value }));
+      render(await api("./api/qr/start", { region: $("region").value }));
     };
     $("btnOut").onclick = async () => {
       lastQrId = "";
-      render(await api("/api/logout", {}));
+      render(await api("./api/logout", {}));
     };
-    $("btnRefresh").onclick = async () => render(await api("/api/cameras/refresh", {}));
+    $("btnRefresh").onclick = async () => render(await api("./api/cameras/refresh", {}));
     $("btnYaml").onclick = () => navigator.clipboard.writeText(yamlText);
-    $("btnRstRtsp").onclick = async () => render(await api("/api/restart/rtsp", {}));
-    $("btnRstUi").onclick = async () => { await api("/api/restart/ui", {}); };
-    $("btnRstAll").onclick = async () => { await api("/api/restart/all", {}); };
+    $("btnRstRtsp").onclick = async () => render(await api("./api/restart/rtsp", {}));
+    $("btnRstUi").onclick = async () => { await api("./api/restart/ui", {}); };
+    $("btnRstAll").onclick = async () => { await api("./api/restart/all", {}); };
 
     async function tick() {
-      try { render(await api("/api/state")); }
+      try { render(await api("./api/state")); }
       catch (e) { chip($("phaseChip"), e.message, "bad"); }
     }
     tick();
