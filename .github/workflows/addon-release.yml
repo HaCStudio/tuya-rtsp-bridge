@@ -1,0 +1,80 @@
+name: Publish Home Assistant add-on version
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: addon-release-version
+  cancel-in-progress: false
+
+jobs:
+  update-addon:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Update add-on version and release source
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          # Only the latest stable release should become the add-on update.
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            echo "Skipping pre-release."
+            exit 0
+          fi
+          latest_tag="$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)"
+          if [ "$RELEASE_TAG" != "$latest_tag" ]; then
+            echo "Skipping release because it is not the latest stable release."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          if not re.fullmatch(r"v?(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", tag):
+              raise SystemExit(f"Release tag must be a stable semantic version, e.g. v1.2.3: {tag!r}")
+          version = tag.removeprefix("v")
+          directory = Path("homeassistant/tuya_rtsp_bridge")
+          replacements = {
+              "config.yaml": [(r'^version:.*$', f'version: "{version}"')],
+              "build.yaml": [(r'^  APP_VERSION:.*$', f'  APP_VERSION: "{version}"'),
+                             (r'^  REPO_REF:.*$', f'  REPO_REF: "{tag}"')],
+              "Dockerfile": [(r'^ARG APP_VERSION=.*$', f'ARG APP_VERSION={version}'),
+                             (r'^ARG REPO_REF=.*$', f'ARG REPO_REF={tag}')],
+          }
+          for name, rules in replacements.items():
+              path = directory / name
+              content = path.read_text(encoding="utf-8")
+              for pattern, replacement in rules:
+                  content, count = re.subn(pattern, lambda _: replacement, content, flags=re.MULTILINE)
+                  if count != 1:
+                      raise SystemExit(f"Expected exactly one {pattern!r} in {path}; found {count}")
+              path.write_text(content, encoding="utf-8")
+          PY
+
+      - name: Commit add-on update
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add homeassistant/tuya_rtsp_bridge/config.yaml homeassistant/tuya_rtsp_bridge/build.yaml homeassistant/tuya_rtsp_bridge/Dockerfile
+          if git diff --cached --quiet; then
+            echo "Add-on already points to this release."
+            exit 0
+          fi
+          git commit -m "chore: update Home Assistant add-on for release"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
