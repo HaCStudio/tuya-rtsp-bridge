@@ -102,7 +102,13 @@ def create_server(cameras, ptz, host='0.0.0.0', port=8899):
             if name == 'GetProfiles' and prefix == 'trt':
                 return ''.join(_profile(c) for c in _profiles(cameras()))
             if name == 'GetVideoSources' and prefix == 'trt':
-                return ''
+                return ''.join(
+                    f'<trt:VideoSources token="{_e(cam["deviceId"])}">'
+                    '<tt:Framerate>15</tt:Framerate>'
+                    '<tt:Resolution><tt:Width>1920</tt:Width><tt:Height>1080</tt:Height></tt:Resolution>'
+                    '</trt:VideoSources>'
+                    for cam in _profiles(cameras())
+                )
             if name == 'GetConfigurationOptions' and prefix == 'tptz':
                 return f'<tptz:PTZConfigurationOptions><tt:Spaces><tt:ContinuousPanTiltVelocitySpace><tt:URI>{SPACE}</tt:URI><tt:XRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:XRange><tt:YRange><tt:Min>-1</tt:Min><tt:Max>1</tt:Max></tt:YRange></tt:ContinuousPanTiltVelocitySpace></tt:Spaces><tt:PTZTimeout><tt:Min>PT1S</tt:Min><tt:Max>PT5S</tt:Max></tt:PTZTimeout></tptz:PTZConfigurationOptions>'
             if name == 'GetPresets' and prefix == 'tptz':
