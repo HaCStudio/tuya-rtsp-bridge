@@ -1,5 +1,5 @@
 name: "Tuya RTSP Bridge (HaCStudio)"
-version: "0.0.1"
+version: "0.0.2"
 slug: tuya_rtsp_bridge
 description: "Turn Tuya / Smart Life cameras into plain RTSP for Frigate, go2rtc, Agent DVR."
 url: "https://github.com/HaCStudio/tuya-rtsp-bridge"
